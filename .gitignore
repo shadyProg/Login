@@ -6,3 +6,5 @@ adminfile.txt
 /Jwttutorial/.env.var
 /Jwttutorial/.*
 problems.md
+*.sqlite3
+Jwttutorial\db.sqlite3
