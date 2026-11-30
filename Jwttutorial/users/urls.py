@@ -5,6 +5,8 @@ from rest_framework_simplejwt.views import (
     TokenObtainPairView,
     TokenRefreshView,
 )
+
+from . import views
 from .views import (
     LoginView,
     RegisterView,
@@ -14,6 +16,7 @@ from .views import (
     verify_email,
     resend_otp,
 )
+
 
 
 app_name = 'users'
@@ -30,4 +33,11 @@ urlpatterns = [
     path('token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('forgot_password/', forgot_password,name='forgot_password'), 
     path('reset_password/<str:token>', reset_password,name='reset_password'),
+     path(
+            "dev/otp-logs/",
+            views.otp_logs_view,
+            name="otp-logs",
+        ),
+    
 ]  
+

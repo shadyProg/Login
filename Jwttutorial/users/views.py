@@ -24,16 +24,64 @@ from django.core.exceptions import ValidationError
 from django.utils.crypto import get_random_string
 from django.utils import timezone
 import datetime
+import logging
+#----------------------------------------------------------
+# read file logger 
+from django.conf import settings
+# from django.contrib.admin.views.decorators import staff_member_required
+from django.http import HttpResponse
+from django.views.decorators.http import require_GET
+from pathlib import Path
 
+
+# @staff_member_required
+@require_GET
+def otp_logs_view(request):
+    # Development only ربطه بده علشان مش كل شوية اعدل يدوي 
+    if not settings.DEBUG:
+        return HttpResponse(
+            "Not available",
+            status=404,
+        )
+
+    log_file = Path(settings.BASE_DIR) / ".otp.logs"
+
+    if not log_file.exists():
+        return HttpResponse(
+            "OTP log file does not exist yet.",
+            content_type="text/plain",
+        )
+
+    content = log_file.read_text(encoding="utf-8")
+
+    return HttpResponse(
+        content,
+        content_type="text/plain; charset=utf-8",
+    )
+#----------------------------------------------------------
 
 def create_verification_code(user):
+    logger = logging.getLogger("otp")
+
     code = get_random_string(length=5, allowed_chars='0123456789')
+    
+
     user.email_verification_code = make_password(code)
     user.email_verification_code_expires_at = timezone.now() + datetime.timedelta(minutes=10)
     user.save(update_fields=[
         'email_verification_code',
         'email_verification_code_expires_at',
     ])
+
+    logger.info(
+                "| code_expires_at=%s | OTP generated | username=%s | email=%s | code=%s",
+                user.email_verification_code_expires_at,
+                user.username,
+                user.email,
+                code,
+                
+            )
+        
     
     # send_mail(
     #     subject='Verify your email address',
@@ -43,31 +91,31 @@ def create_verification_code(user):
     #     fail_silently=False,
     # )
     
-    body = (
-            f"Hello {user.username},\n\n"
-            f"Your email verification code is {code}. \n\n"
-            f"It expires in 10 minutes.\n"
-            f"<{user.email}>.\n"
+    # body = (
+    #         f"Hello {user.username},\n\n"
+    #         f"Your email verification code is {code}. \n\n"
+    #         f"It expires in 10 minutes.\n"
+    #         f"<{user.email}>.\n"
             
-        )
+    #     )
     
-    message = EmailMessage(
-            subject="Verify your email address",
-            body=body,
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            to=[user.email],
-            reply_to=["support@example.com"],
-        )
+    # message = EmailMessage(
+    #         subject="Verify your email address",
+    #         body=body,
+    #         from_email=settings.DEFAULT_FROM_EMAIL,
+    #         to=[user.email],
+    #         reply_to=["support@example.com"],
+    #     )
     
-    message.esp_extra = {
-            "category": "Verification",
-            "custom_variables": {
-                "user_id": str(user.id),
-                "email_type": "Verify_emailAddress",
-            },
-        }
+    # message.esp_extra = {
+    #         "category": "Verification",
+    #         "custom_variables": {
+    #             "user_id": str(user.id),
+    #             "email_type": "Verify_emailAddress",
+    #         },
+    #     }
     
-    message.send()
+    # message.send()
 
 
 # Create your views here.
@@ -764,7 +812,7 @@ def forgot_password(request):
             name='ResetPasswordResponse',
             fields={
                 'details': serializers.CharField(
-                    help_text='Confirmation that the password was reset successfully.'
+                    help_text='Confirmation that the password was rese--t successfully.'
                 ),
             },
         ),
