@@ -38,6 +38,11 @@ urlpatterns = [
             views.otp_logs_view,
             name="otp-logs",
         ),
+     path(
+            "dev/rest-logs/",
+            views.rest_logs_view,
+            name="rest-logs",
+        ),
     
 ]  
 

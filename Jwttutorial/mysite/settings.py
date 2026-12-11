@@ -157,12 +157,16 @@ EMAIL_PORT = '2525'
 EMAIL_USE_TLS = False #NOTE : use it in real project and use SSL in production  and i true by default in production but for testing you can use TLS or SSL depending on your email provider's requirements
 EMAIL_USE_SSL = False
 # Logger 
+
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
 
     "formatters": {
         "otp_formatter": {
+            "format": "%(asctime)s | %(levelname)s | %(message)s",
+        },
+        "reset_formatter": {
             "format": "%(asctime)s | %(levelname)s | %(message)s",
         },
     },
@@ -175,6 +179,14 @@ LOGGING = {
             "formatter": "otp_formatter",
             "encoding": "utf-8",
         },
+
+        "reset_file": {
+            "level": "INFO",
+            "class": "logging.FileHandler",
+            "filename": os.path.join(BASE_DIR, ".reset-logs"),
+            "formatter": "reset_formatter",
+            "encoding": "utf-8",
+        },
     },
 
     "loggers": {
@@ -183,8 +195,16 @@ LOGGING = {
             "level": "INFO",
             "propagate": False,
         },
+
+        "password_reset": {
+            "handlers": ["reset_file"],
+            "level": "INFO",
+            "propagate": False,
+        },
     },
 }
+
+
 
 # Internationalization
 # https://docs.djangoproject.com/en/6.0/topics/i18n/

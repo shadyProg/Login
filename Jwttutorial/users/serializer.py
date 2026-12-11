@@ -98,3 +98,23 @@ class ResetPasswordSerializer(serializers.Serializer):
         return value
 # class ResetPasswordSerializer(serializers.Serializer):
 #     new_password = serializers.CharField(min_length=8)
+
+
+
+# =================In serializer way to get right user ==============
+class ForgotPasswordSerializer(serializers.Serializer):
+    email = serializers.EmailField(required=False)
+    username = serializers.CharField(required=False)
+
+    def validate(self, attrs):
+        if not attrs.get('email') and not attrs.get('username'):
+            raise serializers.ValidationError(
+                "Email or username is required."
+            )
+
+        if attrs.get('email') and attrs.get('username'):
+            raise serializers.ValidationError(
+                "Provide either email or username, not both."
+            )
+
+        return attrs

@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from rest_framework import request, status
 from .serializer import (
     EmailVerificationSerializer,
+    ForgotPasswordSerializer,
     LoginSerializer,
     ResetPasswordSerializer,
     ResendOtpSerializer,
@@ -49,6 +50,29 @@ def otp_logs_view(request):
     if not log_file.exists():
         return HttpResponse(
             "OTP log file does not exist yet.",
+            content_type="text/plain",
+        )
+
+    content = log_file.read_text(encoding="utf-8")
+
+    return HttpResponse(
+        content,
+        content_type="text/plain; charset=utf-8",
+    )
+@require_GET
+def rest_logs_view(request):
+    # Development only ربطه بده علشان مش كل شوية اعدل يدوي 
+    if not settings.DEBUG:
+        return HttpResponse(
+            "Not available",
+            status=404,
+        )
+
+    log_file = Path(settings.BASE_DIR) / ".reset-logs"
+
+    if not log_file.exists():
+        return HttpResponse(
+            "Reset log file does not exist yet.",
             content_type="text/plain",
         )
 
@@ -631,6 +655,11 @@ def get_current_host(request):
     host = request.get_host()
     return "{protocol}://{host}/".format(protocol=protocol, host=host)
 
+# ========================= Password Reset Views ==================================
+import logging
+
+reset_logger = logging.getLogger("password_reset")
+
 @extend_schema(
     operation_id='forgot_password',
     tags=['Password Reset'],
@@ -700,7 +729,21 @@ def get_current_host(request):
 def forgot_password(request):
 
     data = request.data
-    user = get_object_or_404(User,email=data['email'])
+    #user = get_object_or_404(User,email=data['email'])  هنا هنستخدم طريقة مختلفة مش زي ال كانت في otp 
+    serializer = ForgotPasswordSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+
+    if 'email' in serializer.validated_data:
+        user = get_object_or_404(
+            User,
+            email=serializer.validated_data['email']
+        )
+    else:
+        user = get_object_or_404(
+            User,
+            username=serializer.validated_data['username']
+        )
+    
     token = get_random_string(40)
     expire_date = timezone.now() + datetime.timedelta(minutes  =30)
     user.profile.reset_password_token = token
@@ -731,35 +774,42 @@ def forgot_password(request):
         f"/api/reset_password/{token}"
     )
 
-    body = (
-        f"Hello {user.username},\n\n"
-        f"You requested to reset your password.\n\n"
-        f"Click the link below to reset your password:\n"
-        f"{link}\n\n"
-        f"This link expires in 30 minutes."
+    reset_logger.info(
+        "Password reset requested | Username: %s | Email: %s | Link: %s",
+        user.username,
+        user.email,
+        link
     )
 
-    message = EmailMessage(
-        subject="Password Reset - locallink ",
-        body=body,
-        from_email=settings.DEFAULT_FROM_EMAIL,
-        to=[user.email],
-        reply_to=["support@example.com"],
-    )
+    #======================we will use file logging ==================================
+    # body = (
+    #     f"Hello {user.username},\n\n"
+    #     f"You requested to reset your password.\n\n"
+    #     f"Click the link below to reset your password:\n"
+    #     f"{link}\n\n"
+    #     f"This link expires in 30 minutes."
+    # )
 
-    message.esp_extra = {
-        "category": "Password Reset",
-        "custom_variables": {
-            "user_id": str(user.id),
-            "email_type": "password_reset",
-        },
-    }
+    # message = EmailMessage(
+    #     subject="Password Reset - locallink ",
+    #     body=body,
+    #     from_email=settings.DEFAULT_FROM_EMAIL,
+    #     to=[user.email],
+    #     reply_to=["support@example.com"],
+    # )
 
-    message.send()
+    # message.esp_extra = {
+    #     "category": "Password Reset",
+    #     "custom_variables": {
+    #         "user_id": str(user.id),
+    #         "email_type": "password_reset",
+    #     },
+    # }
+
+    # message.send()
 
 
-    
-    return Response({'details': 'Password reset sent to {email}'.format(email=data['email'])})
+    return Response({'details': 'If an account exists, a password reset link will be sent.'}, status=status.HTTP_200_OK)
 
 
 @extend_schema(
